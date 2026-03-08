@@ -25,10 +25,14 @@ export default function Sidebar({ navItems, basePath }) {
     <div className="sidebar">
       <div className="sidebar-header">
         <div className="sidebar-logo">
-          <div className="sidebar-logo-icon">🏫</div>
+          <img
+            src="/nitkkr-logo.png"
+            alt="NIT Kurukshetra Logo"
+            className="sidebar-logo-image"
+          />
           <div>
-            <div className="sidebar-title">Hostel HMS</div>
-            <div className="sidebar-subtitle">Management System</div>
+            <div className="sidebar-title">NIT Kurukshetra Hostel HMS</div>
+            <div className="sidebar-subtitle">Hostel Management System</div>
           </div>
         </div>
       </div>

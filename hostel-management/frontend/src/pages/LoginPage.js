@@ -59,8 +59,12 @@ export default function LoginPage() {
       <div className="login-container">
         <div className="login-card">
           <div className="login-logo">
-            <div className="login-logo-icon">🏫</div>
-            <h1>Hostel Management</h1>
+            <img
+              src="/nitkkr-logo.png"
+              alt="NIT Kurukshetra Logo"
+              className="login-logo-img"
+            />
+            <h1>NIT Kurukshetra Hostel Management</h1>
             <p>Smart Hostel Administration System</p>
           </div>
 

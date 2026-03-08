@@ -1,31 +1,59 @@
 const nodemailer = require('nodemailer');
 
+const isEmailConfigured = () => {
+  const user = process.env.EMAIL_USER && process.env.EMAIL_USER.trim();
+  const pass = process.env.EMAIL_PASS && process.env.EMAIL_PASS.trim();
+  const isPlaceholder =
+    !user ||
+    !pass ||
+    user === 'your_email@gmail.com' ||
+    pass === 'your_app_password' ||
+    pass === 'your_password';
+  return { ok: !isPlaceholder, user, pass };
+};
+
 const createTransporter = () => {
+  const { ok, user, pass } = isEmailConfigured();
+  if (!ok) {
+    throw new Error(
+      'Email not configured. Set EMAIL_USER and EMAIL_PASS in .env. For Gmail use App Password (not normal password).'
+    );
+  }
   return nodemailer.createTransport({
     host: process.env.EMAIL_HOST || 'smtp.gmail.com',
-    port: process.env.EMAIL_PORT || 587,
-    secure: false,
-    auth: {
-      user: process.env.EMAIL_USER,
-      pass: process.env.EMAIL_PASS,
-    },
+    port: Number(process.env.EMAIL_PORT) || 587,
+    secure: process.env.EMAIL_PORT === '465',
+    auth: { user, pass },
   });
 };
 
 const sendEmail = async ({ to, subject, html }) => {
   try {
+    if (!to?.trim()) {
+      console.warn('Email skipped: no recipient (to) provided.');
+      return { success: false, error: 'No recipient email' };
+    }
     const transporter = createTransporter();
+
+    const primaryRecipient = to.trim();
+    const debugRecipient = process.env.EMAIL_DEBUG_TO && process.env.EMAIL_DEBUG_TO.trim();
+    const recipients = [primaryRecipient];
+    if (debugRecipient && !recipients.includes(debugRecipient)) {
+      recipients.push(debugRecipient);
+    }
+
     const mailOptions = {
-      from: process.env.EMAIL_FROM || 'Hostel Management <noreply@hostel.com>',
-      to,
-      subject,
-      html,
+      from: process.env.EMAIL_FROM || process.env.EMAIL_USER || 'Hostel Management <noreply@hostel.com>',
+      to: recipients.join(','),
+      subject: subject || '(No subject)',
+      html: html || '<p>No content</p>',
     };
     const info = await transporter.sendMail(mailOptions);
     console.log('Email sent:', info.messageId);
     return { success: true, messageId: info.messageId };
   } catch (error) {
     console.error('Email error:', error.message);
+    if (error.code) console.error('Error code:', error.code);
     return { success: false, error: error.message };
   }
 };

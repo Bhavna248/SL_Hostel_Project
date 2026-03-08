@@ -1,3 +1,8 @@
+
+const {
+  sendLeaveApprovalWhatsapp,
+  sendLeaveRejectionWhatsapp,
+} = require('../utils/whatsappService');
 const express = require('express');
 const router = express.Router();
 const { protect, authorize } = require('../middleware/auth');
@@ -64,9 +69,31 @@ router.put('/:id', protect, authorize('warden', 'super_admin'), async (req, res)
     leave.reviewedAt = new Date();
     await leave.save();
 
-    // Send email notification
+    // Send notifications (WhatsApp + Email)
     const student = leave.studentId;
     const user = student.userId;
+    let notificationSent = false;
+
+    if (student.parentMobile) {
+      if (status === 'approved') {
+        await sendLeaveApprovalWhatsapp({
+          parentMobile: student.parentMobile,
+          parentName: student.parentName,
+          studentName: user.name,
+          fromDate: leave.fromDate,
+          toDate: leave.toDate,
+        });
+      } else {
+        await sendLeaveRejectionWhatsapp({
+          parentMobile: student.parentMobile,
+          parentName: student.parentName,
+          studentName: user.name,
+          remark,
+        });
+      }
+      notificationSent = true;
+    }
+
     if (student.parentEmail) {
       if (status === 'approved') {
         await sendLeaveApprovalEmail({
@@ -75,7 +102,7 @@ router.put('/:id', protect, authorize('warden', 'super_admin'), async (req, res)
           studentName: user.name,
           fromDate: leave.fromDate,
           toDate: leave.toDate,
-          remark
+          remark,
         });
       } else {
         await sendLeaveRejectionEmail({
@@ -84,9 +111,13 @@ router.put('/:id', protect, authorize('warden', 'super_admin'), async (req, res)
           studentName: user.name,
           fromDate: leave.fromDate,
           toDate: leave.toDate,
-          remark
+          remark,
         });
       }
+      notificationSent = true;
+    }
+
+    if (notificationSent) {
       leave.notificationSent = true;
       await leave.save();
     }
